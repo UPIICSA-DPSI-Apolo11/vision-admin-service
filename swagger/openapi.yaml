@@ -1,0 +1,104 @@
+openapi: 3.0.3
+info:
+  title: Servicio de Optometría - Administrador
+  description: API para la gestión y administración del sistema optométrico (Gerencia y Sucursal).
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080/api/v1
+
+tags:
+  - name: Usuarios
+    description: Gestión de usuarios del sistema
+  - name: Configuracion
+    description: Ajustes globales del sistema
+  - name: Reportes
+    description: Métricas y dashboards
+  - name: Inventario
+    description: Gestión de productos y armazones
+
+paths:
+  /usuarios:
+    get:
+      tags: [Usuarios]
+      summary: Obtener lista de usuarios
+      responses:
+        '200':
+          description: Lista obtenida exitosamente
+        '403':
+          description: Acceso denegado (A2 intentando ver A1)
+    post:
+      tags: [Usuarios]
+      summary: Crear un nuevo usuario
+      responses:
+        '201':
+          description: Usuario creado
+        '400':
+          description: Datos inválidos
+        '403':
+          description: A2 intentando crear un rol no permitido
+
+  /usuarios/{id}:
+    put:
+      tags: [Usuarios]
+      summary: Modificar un usuario existente
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Usuario actualizado
+        '403':
+          description: A2 intentando modificar un A1
+        '404':
+          description: Usuario no encontrado
+    patch:
+      tags: [Usuarios]
+      summary: Deshabilitar usuario (Soft delete)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Usuario deshabilitado
+        '403':
+          description: Permisos insuficientes
+
+  /configuracion:
+    get:
+      tags: [Configuracion]
+      summary: Obtener configuración del sistema (Solo A1)
+      responses:
+        '200':
+          description: Configuración obtenida
+        '403':
+          description: Prohibido para A2
+          
+  /reportes/ventas:
+    get:
+      tags: [Reportes]
+      summary: Métrica de ventas (A1 y A2)
+      responses:
+        '200':
+          description: Datos del dashboard obtenidos
+          
+  /reportes/rendimiento:
+    get:
+      tags: [Reportes]
+      summary: Rendimiento del personal (Solo Asesores)
+      responses:
+        '200':
+          description: Datos obtenidos exitosamente (A2)
+
+  /inventario:
+    get:
+      tags: [Inventario]
+      summary: Gestionar inventario - Ver estado
+      responses:
+        '200':
+          description: Inventario obtenido exitosamente (A2)
