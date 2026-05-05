@@ -1,104 +1,442 @@
 openapi: 3.0.3
 info:
-  title: Servicio de Optometría - Administrador
-  description: API para la gestión y administración del sistema optométrico (Gerencia y Sucursal).
+  title: Servicio Optometría
+  description: API REST para gestión de usuarios, dashboard, inventario y métricas
   version: 1.0.0
+
 servers:
-  - url: http://localhost:8080/api/v1
+  - url: http://localhost:8080/api
 
 tags:
+  - name: Dashboard
   - name: Usuarios
-    description: Gestión de usuarios del sistema
-  - name: Configuracion
-    description: Ajustes globales del sistema
-  - name: Reportes
-    description: Métricas y dashboards
   - name: Inventario
-    description: Gestión de productos y armazones
+  - name: Métricas
+  - name: Accesos
 
 paths:
-  /usuarios:
+
+  # ============================================
+  # DASHBOARD
+  # ============================================
+  /dashboard/a1:
     get:
-      tags: [Usuarios]
-      summary: Obtener lista de usuarios
+      tags: [Dashboard]
+      summary: Dashboard del gerente (A1)
+      parameters:
+        - $ref: '#/components/parameters/XRol'
       responses:
         '200':
-          description: Lista obtenida exitosamente
+          description: Dashboard A1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardA1'
         '403':
-          description: Acceso denegado (A2 intentando ver A1)
+          $ref: '#/components/responses/Forbidden'
+
+  /dashboard/a2:
+    get:
+      tags: [Dashboard]
+      summary: Dashboard del ejecutivo (A2)
+      parameters:
+        - $ref: '#/components/parameters/XRol'
+      responses:
+        '200':
+          description: Dashboard A2
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardA2'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  # ============================================
+  # USUARIOS
+  # ============================================
+  /usuarios:
     post:
       tags: [Usuarios]
-      summary: Crear un nuevo usuario
+      summary: Crear usuario
+      parameters:
+        - $ref: '#/components/parameters/XRol'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioRequest'
       responses:
         '201':
           description: Usuario creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponse'
         '400':
-          description: Datos inválidos
+          $ref: '#/components/responses/BadRequest'
         '403':
-          description: A2 intentando crear un rol no permitido
+          $ref: '#/components/responses/Forbidden'
+
+    get:
+      tags: [Usuarios]
+      summary: Obtener todos los usuarios
+      parameters:
+        - $ref: '#/components/parameters/XRol'
+      responses:
+        '200':
+          description: Lista de usuarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UsuarioResponse'
 
   /usuarios/{id}:
+    get:
+      tags: [Usuarios]
+      summary: Obtener usuario por ID
+      parameters:
+        - $ref: '#/components/parameters/XRol'
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Usuario encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
     put:
       tags: [Usuarios]
-      summary: Modificar un usuario existente
+      summary: Modificar usuario
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
+        - $ref: '#/components/parameters/XRol'
+        - $ref: '#/components/parameters/IdPath'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioRequest'
       responses:
         '200':
           description: Usuario actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponse'
         '403':
-          description: A2 intentando modificar un A1
+          $ref: '#/components/responses/Forbidden'
         '404':
-          description: Usuario no encontrado
+          $ref: '#/components/responses/NotFound'
+
+  /usuarios/{id}/deshabilitar:
     patch:
       tags: [Usuarios]
-      summary: Deshabilitar usuario (Soft delete)
+      summary: Deshabilitar usuario
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
+        - $ref: '#/components/parameters/XRol'
+        - $ref: '#/components/parameters/IdPath'
       responses:
         '200':
           description: Usuario deshabilitado
         '403':
-          description: Permisos insuficientes
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
-  /configuracion:
+  # ============================================
+  # MÉTRICAS
+  # ============================================
+  /metricas/ventas:
     get:
-      tags: [Configuracion]
-      summary: Obtener configuración del sistema (Solo A1)
+      tags: [Métricas]
+      summary: Métricas de ventas
+      parameters:
+        - $ref: '#/components/parameters/XRol'
+        - name: rango
+          in: query
+          schema:
+            type: string
+            enum: [dia, semana, mes]
       responses:
         '200':
-          description: Configuración obtenida
-        '403':
-          description: Prohibido para A2
-          
-  /reportes/ventas:
-    get:
-      tags: [Reportes]
-      summary: Métrica de ventas (A1 y A2)
-      responses:
-        '200':
-          description: Datos del dashboard obtenidos
-          
-  /reportes/rendimiento:
-    get:
-      tags: [Reportes]
-      summary: Rendimiento del personal (Solo Asesores)
-      responses:
-        '200':
-          description: Datos obtenidos exitosamente (A2)
+          description: Métricas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricasVentas'
 
+  # ============================================
+  # INVENTARIO
+  # ============================================
   /inventario:
     get:
       tags: [Inventario]
-      summary: Gestionar inventario - Ver estado
+      summary: Obtener inventario
+      parameters:
+        - $ref: '#/components/parameters/XRol'
       responses:
         '200':
-          description: Inventario obtenido exitosamente (A2)
+          description: Inventario
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Inventario'
+
+  /inventario/alertas:
+    get:
+      tags: [Inventario]
+      summary: Alertas de bajo stock
+      parameters:
+        - $ref: '#/components/parameters/XRol'
+      responses:
+        '200':
+          description: Productos con bajo stock
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Inventario'
+
+  # ============================================
+  # ACCESOS
+  # ============================================
+  /accesos-directos:
+    get:
+      tags: [Accesos]
+      summary: Accesos rápidos para A2
+      parameters:
+        - $ref: '#/components/parameters/XRol'
+      responses:
+        '200':
+          description: Accesos disponibles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+components:
+
+  parameters:
+    XRol:
+      name: X-ROL
+      in: header
+      required: true
+      schema:
+        type: integer
+        example: 2
+
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+
+  responses:
+    BadRequest:
+      description: Datos inválidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Forbidden:
+      description: Acceso denegado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    NotFound:
+      description: Recurso no encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        status:
+          type: integer
+
+    UsuarioRequest:
+      type: object
+      required:
+        - nombre
+        - apellidoPaterno
+        - username
+        - password
+        - idRol
+      properties:
+        nombre:
+          type: string
+        apellidoPaterno:
+          type: string
+        apellidoMaterno:
+          type: string
+        curp:
+          type: string
+        fechaNacimiento:
+          type: string
+          format: date
+        genero:
+          type: string
+
+        matricula:
+          type: string
+        idRol:
+          type: integer
+          enum: [1,2,3,4,5]
+
+        idSucursal:
+          type: integer
+        fechaIngreso:
+          type: string
+          format: date
+
+        username:
+          type: string
+        password:
+          type: string
+
+        correo:
+          type: string
+        telefono:
+          type: string
+
+    UsuarioResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        apellidoPaterno:
+          type: string
+        apellidoMaterno:
+          type: string
+        curp:
+          type: string
+        fechaNacimiento:
+          type: string
+          format: date
+        genero:
+          type: string
+        idEstatus:
+          type: integer
+
+        matricula:
+          type: string
+        idRol:
+          type: integer
+        idSucursal:
+          type: integer
+        fechaIngreso:
+          type: string
+          format: date
+
+        username:
+          type: string
+
+        correo:
+          type: string
+        telefono:
+          type: string
+
+        fechaCreacion:
+          type: string
+          format: date-time
+        fechaModificacion:
+          type: string
+          format: date-time
+
+    DashboardA1:
+      type: object
+      properties:
+        fechaActual:
+          type: string
+        sucursal:
+          type: string
+        ultimaActualizacion:
+          type: string
+        rol:
+          type: string
+        metricasVentas:
+          $ref: '#/components/schemas/MetricasVentas'
+
+    DashboardA2:
+      type: object
+      properties:
+        fechaActual:
+          type: string
+        sucursal:
+          type: string
+        ultimaActualizacion:
+          type: string
+        rol:
+          type: string
+        alertasInventario:
+          type: array
+          items:
+            $ref: '#/components/schemas/Inventario'
+        topAsesores:
+          type: array
+          items:
+            $ref: '#/components/schemas/AsesorRanking'
+        accesos:
+          type: array
+          items:
+            type: string
+
+    MetricasVentas:
+      type: object
+      properties:
+        totalVentas:
+          type: number
+        porcentajeCambio:
+          type: number
+        metaCumplida:
+          type: number
+
+    Inventario:
+      type: object
+      properties:
+        idProducto:
+          type: integer
+        nombre:
+          type: string
+        categoria:
+          type: string
+        precioVenta:
+          type: number
+        stockActual:
+          type: integer
+        ubicacion:
+          type: string
+        estatus:
+          type: string
+
+    AsesorRanking:
+      type: object
+      properties:
+        nombre:
+          type: string
+        totalVentas:
+          type: number
+        numeroVentas:
+          type: integer
