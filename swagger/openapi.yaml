@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Servicio Optometría
+  title: Servicio Optometría - Administrador
   description: API REST para gestión de usuarios, dashboard, inventario y métricas
   version: 1.0.0
 

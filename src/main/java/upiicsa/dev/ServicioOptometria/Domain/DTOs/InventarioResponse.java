@@ -1,14 +1,14 @@
 package upiicsa.dev.ServicioOptometria.Domain.DTOs;
 
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Builder;
+import lombok.Data;
 
-@Getter @Setter
+@Data
+@Builder
 public class InventarioResponse {
-    
+
     private Integer idProducto;
-    private String nombre;
+    private String nombreProducto;
     private Integer stockActual;
     private String ubicacion;
-    private String estatus;
 }

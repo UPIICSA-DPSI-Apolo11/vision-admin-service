@@ -16,9 +16,9 @@ public interface VentaRepository extends JpaRepository<Venta, Integer> {
 
     // Top asesores
     @Query("""
-        SELECT v.nombreAsesor, SUM(v.total) as totalVentas, COUNT(v) as numeroVentas
+        SELECT v.idUsuario, SUM(v.total) as totalVentas, COUNT(v) as numeroVentas
         FROM Venta v
-        GROUP BY v.nombreAsesor
+        GROUP BY v.idUsuario
         ORDER BY totalVentas DESC
     """)
     List<Object[]> getTopAsesores();

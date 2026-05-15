@@ -1,44 +1,51 @@
 package upiicsa.dev.ServicioOptometria.Domain.Models;
 
 import jakarta.persistence.*;
+import lombok.*;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.LocalDateTime;
-import lombok.Getter;
-import lombok.Setter;
 
-@Getter
-@Setter
 @Entity
-@Table(name = "Inventario")
+@Table(name = "inventario")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class Inventario {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "ID_Inventario")
+    @Column(name = "id_inventario")
     private Integer idInventario;
 
-    @Column(name = "ID_Producto", nullable = false)
-    private Integer idProducto;
+    // 🔥 RELACIÓN CORRECTA (AQUÍ ESTABA TU ERROR ANTES)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_producto", nullable = false)
+    private Producto producto;
 
-    @Column(name = "Stock_Actual")
+    @Column(name = "stock_actual")
     private Integer stockActual;
 
-    @Column(name = "Ubicacion")
+    @Column(name = "ubicacion")
     private String ubicacion;
 
-    @Column(name = "ID_Estatus")
-    private Integer estatus;
+    @Column(name = "id_estatus")
+    private Integer idEstatus; 
+    // Disponible | Agotado | En_Transito
 
-    @Column(name = "Creado_Por")
+    @Column(name = "id_sujeto")
+    private Integer idSujeto;
+
+    @Column(name = "creado_por")
     private String creadoPor;
 
-    @Column(name = "Fecha_Creacion")
+    @Column(name = "fecha_creacion")
     private LocalDateTime fechaCreacion;
 
-    @Column(name = "Modificado_Por")
+    @Column(name = "modificado_por")
     private String modificadoPor;
 
-    @Column(name = "Fecha_Modificacion")
+    @Column(name = "fecha_modificacion")
     private LocalDateTime fechaModificacion;
-
-    public Inventario() {}
 }

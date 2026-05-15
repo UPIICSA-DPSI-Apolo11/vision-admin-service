@@ -14,5 +14,9 @@ public interface PerfilLaboralRepository extends JpaRepository<PerfilLaboral, In
 
     List<PerfilLaboral> findByIdRol(Integer idRol);
 
+    List<PerfilLaboral> findByIdSucursal(Integer idSucursal);
+
+    List<PerfilLaboral> findByIdSucursalAndIdRolIn(Integer idSucursal, List<Integer> roles);
+
     boolean existsByMatricula(String matricula);
 }

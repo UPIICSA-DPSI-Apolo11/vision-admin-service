@@ -1,103 +1,118 @@
 package upiicsa.dev.ServicioOptometria.Domain.Services;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import upiicsa.dev.ServicioOptometria.Domain.Models.Inventario;
-import upiicsa.dev.ServicioOptometria.Domain.Repositories.InventarioRepository;
+import upiicsa.dev.ServicioOptometria.Domain.Constants.InventarioEstatus;
+import upiicsa.dev.ServicioOptometria.Domain.DTOs.*;
+import upiicsa.dev.ServicioOptometria.Domain.Models.*;
+import upiicsa.dev.ServicioOptometria.Domain.Repositories.*;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
-public class InventarioServiceImpl implements InventarioService {
+@RequiredArgsConstructor
+public class InventarioServiceImpl {
 
-    private final InventarioRepository inventarioRepository;
+    private final InventarioRepository inventarioRepo;
+    private final MovimientoInventarioRepository movimientoRepo;
+    private final ProductoRepository productoRepo;
 
-    // Stock mínimo para alertas
     private static final int STOCK_MINIMO = 5;
 
-    public InventarioServiceImpl(InventarioRepository inventarioRepository) {
-        this.inventarioRepository = inventarioRepository;
+    // ============================================
+    // OBTENER INVENTARIO
+    // ============================================
+    public List<InventarioResponse> obtenerInventario() {
+        return inventarioRepo.findAll().stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
     }
 
-    // =====================================================
-    // OBTENER EL INVENTARIO
-    // =====================================================
-    @Override
-    public List<Inventario> obtenerInventario() {
-        return inventarioRepository.findAll();
+    // ============================================
+    // ALERTAS DE STOCK BAJO
+    // ============================================
+    public List<InventarioResponse> obtenerAlertas() {
+        return inventarioRepo.findByStockActualLessThan(STOCK_MINIMO)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
     }
 
-    // =====================================================
-    // OBTENER POR ID
-    // =====================================================
-    @Override
-    public Inventario obtenerPorId(Integer id) {
-        return inventarioRepository.findById(id)
+    // ============================================
+    // REGISTRAR MOVIMIENTO
+    // ============================================
+    public void registrarMovimiento(MovimientoRequest request) {
+
+        Producto producto = productoRepo.findById(request.getIdProducto())
+                .orElseThrow(() -> new RuntimeException("Producto no encontrado"));
+
+        Inventario inventario = inventarioRepo
+                .findByProducto_IdProducto(producto.getIdProducto())
                 .orElseThrow(() -> new RuntimeException("Inventario no encontrado"));
-    }
 
-    // =====================================================
-    // CREAR INVENTARIO
-    // =====================================================
-    @Override
-    public Inventario crearInventario(Inventario inventario) {
+        int stockAntes = inventario.getStockActual();
+        int cantidad = request.getCantidad();
 
-        inventario.setFechaCreacion(LocalDateTime.now());
-        inventario.setEstatus(calcularEstatus(inventario.getStockActual()));
+        int nuevoStock = calcularNuevoStock(stockAntes, cantidad, request.getTipoMovimiento());
 
-        return inventarioRepository.save(inventario);
-    }
-
-    // =====================================================
-    // ACTUALIZAR INVENTARIO
-    // =====================================================
-    @Override
-    public Inventario actualizarInventario(Integer id, Inventario inventario) {
-
-        Inventario existente = obtenerPorId(id);
-
-        existente.setStockActual(inventario.getStockActual());
-        existente.setUbicacion(inventario.getUbicacion());
-        existente.setModificadoPor(inventario.getModificadoPor());
-        existente.setFechaModificacion(LocalDateTime.now());
-
-        // 🔥 Recalcular estatus automáticamente
-        existente.setEstatus(calcularEstatus(existente.getStockActual()));
-
-        return inventarioRepository.save(existente);
-    }
-
-    // =====================================================
-    // ELIMINAR INVENTARIO
-    // =====================================================
-    @Override
-    public void eliminarInventario(Integer id) {
-
-        if (!inventarioRepository.existsById(id)) {
-            throw new RuntimeException("Inventario no encontrado");
+        if (nuevoStock < 0) {
+            throw new RuntimeException("Stock insuficiente");
         }
 
-        inventarioRepository.deleteById(id);
+        // Actualizar inventario
+        inventario.setStockActual(nuevoStock);
+        inventario.setFechaModificacion(LocalDateTime.now());
+        inventario.setIdEstatus(calcularEstatus(inventario.getStockActual()));
+        inventarioRepo.save(inventario);
+
+        // Registrar movimiento
+        MovimientoInventario movimiento = MovimientoInventario.builder()
+                .producto(producto)
+                .tipoMovimiento(request.getTipoMovimiento())
+                .cantidad(cantidad)
+                .motivo(request.getMotivo())
+                .stockAntes(stockAntes)
+                .stockDespues(nuevoStock)
+                .realizadoPor(request.getRealizadoPor())
+                .fecha(LocalDateTime.now())
+                .build();
+
+        movimientoRepo.save(movimiento);
     }
 
-    // =====================================================
-    // ALERTAS DE INVENTARIO
-    // =====================================================
-    @Override
-    public List<Inventario> obtenerAlertas() {
-        return inventarioRepository.findByStockActualLessThan(STOCK_MINIMO);
+    // ============================================
+    // LÓGICA DE STOCK
+    // ============================================
+    private int calcularNuevoStock(int stock, int cantidad, String tipo) {
+
+        return switch (tipo) {
+            case "ENTRADA" -> stock + cantidad;
+            case "SALIDA", "VENTA" -> stock - cantidad;
+            case "AJUSTE" -> cantidad;
+            default -> throw new RuntimeException("Tipo de movimiento inválido");
+        };
     }
 
-    // =====================================================
-    // LÓGICA DE NEGOCIO (IMPORTANTE)
-    // =====================================================
-    private Integer calcularEstatus(Integer stock) {
-
-        if (stock == null || stock == 0) {
-            return 0; // AGOTADO
-        } else if (stock <= STOCK_MINIMO) {
-            return 2; // BAJO
+    private int calcularEstatus(int stockActual) {
+        if (stockActual > 0) {
+            return InventarioEstatus.DISPONIBLE;
+        } else if (stockActual == 0) {
+            return InventarioEstatus.AGOTADO;
         } else {
-            return 1; // DISPONIBLE
+            return InventarioEstatus.EN_TRANSITO; // o algo, pero stock no puede ser negativo
         }
+    }
+
+    // ============================================
+    // MAPPER
+    // ============================================
+    private InventarioResponse mapToResponse(Inventario inv) {
+        return InventarioResponse.builder()
+                .idProducto(inv.getProducto().getIdProducto())
+                .nombreProducto(inv.getProducto().getNombreModelo())
+                .stockActual(inv.getStockActual())
+                .ubicacion(inv.getUbicacion())
+                .build();
     }
 }

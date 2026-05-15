@@ -24,14 +24,20 @@ public class DashboardServiceImpl implements DashboardService {
 
         Map<String, Object> response = new HashMap<>();
 
-        response.put("fechaActual", LocalDateTime.now());
-        response.put("sucursal", "Sucursal Principal");
-        response.put("ultimaActualizacion", LocalDateTime.now());
-        response.put("rol", "A1");
+        try {
+            response.put("fechaActual", LocalDateTime.now());
+            response.put("sucursal", "Sucursal Principal");
+            response.put("ultimaActualizacion", LocalDateTime.now());
+            response.put("rol", "A1");
 
-        response.put("metricasVentas", obtenerMetricasVentas("dia"));
+            response.put("metricasVentas", obtenerMetricasVentas("dia"));
 
-        return response;
+            return response;
+        } catch (Exception e) {
+            System.err.println("Error en obtenerDashboardA1: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
     }
 
     @Override

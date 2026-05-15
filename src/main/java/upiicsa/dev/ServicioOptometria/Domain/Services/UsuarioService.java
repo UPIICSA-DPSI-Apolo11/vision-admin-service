@@ -6,13 +6,13 @@ import java.util.List;
 
 public interface UsuarioService {
 
-    UsuarioResponse crearUsuario(UsuarioRequest request);
+    UsuarioResponse crearUsuario(Integer rolActual, Integer sucursalActual, UsuarioRequest request);
 
-    List<UsuarioResponse> obtenerUsuarios();
+    List<UsuarioResponse> obtenerUsuarios(Integer rolActual, Integer sucursalActual);
 
-    UsuarioResponse obtenerPorId(Integer id);
+    UsuarioResponse obtenerPorId(Integer rolActual, Integer sucursalActual, Integer id);
 
-    UsuarioResponse modificarUsuario(Integer id, UsuarioRequest request);
+    UsuarioResponse modificarUsuario(Integer rolActual, Integer sucursalActual, Integer id, UsuarioRequest request);
 
-    void deshabilitarUsuario(Integer id);
+    void deshabilitarUsuario(Integer rolActual, Integer sucursalActual, Integer id);
 }
