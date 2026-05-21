@@ -1,0 +1,196 @@
+openapi: 3.0.3
+info:
+  title: SIGCAO - Microservicio Administrador
+  version: 2.0.0
+  description: API del actor Administrador con preparacion para contexto LIMBO.
+servers:
+  - url: http://localhost:8080
+components:
+  parameters:
+    LimboSubject:
+      name: X-LIMBO-SUBJECT-ID
+      in: header
+      required: true
+      schema:
+        type: integer
+    LimboRole:
+      name: X-LIMBO-ROLE-ID
+      in: header
+      required: true
+      schema:
+        type: integer
+        enum: [1, 2, 3, 4, 5]
+    LimboBranch:
+      name: X-LIMBO-BRANCH-ID
+      in: header
+      required: false
+      schema:
+        type: integer
+    LimboUsername:
+      name: X-LIMBO-USERNAME
+      in: header
+      required: false
+      schema:
+        type: string
+paths:
+  /api/admin/dashboard:
+    get:
+      summary: Dashboard ejecutivo para A1 o A2.
+      parameters:
+        - $ref: '#/components/parameters/LimboSubject'
+        - $ref: '#/components/parameters/LimboRole'
+        - $ref: '#/components/parameters/LimboBranch'
+      responses:
+        '200':
+          description: Dashboard de solo lectura.
+        '403':
+          description: Actor no autorizado.
+  /api/admin/usuarios:
+    get:
+      summary: Lista usuarios visibles para el actor.
+      parameters:
+        - $ref: '#/components/parameters/LimboSubject'
+        - $ref: '#/components/parameters/LimboRole'
+        - $ref: '#/components/parameters/LimboBranch'
+        - name: categoria
+          in: query
+          schema:
+            type: string
+            enum: [ADMINISTRADOR, ASESOR, OPTOMETRISTA, TECNICO]
+      responses:
+        '200':
+          description: Usuarios visibles.
+    post:
+      summary: Crea usuario respetando jerarquia A1/A2.
+      parameters:
+        - $ref: '#/components/parameters/LimboSubject'
+        - $ref: '#/components/parameters/LimboRole'
+        - $ref: '#/components/parameters/LimboBranch'
+      responses:
+        '201':
+          description: Usuario creado.
+        '400':
+          description: Regla de negocio o validacion fallida.
+        '403':
+          description: Actor no autorizado.
+  /api/admin/usuarios/{id}:
+    get:
+      summary: Consulta usuario por ID.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/LimboSubject'
+        - $ref: '#/components/parameters/LimboRole'
+        - $ref: '#/components/parameters/LimboBranch'
+      responses:
+        '200':
+          description: Usuario.
+    put:
+      summary: Actualiza usuario.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/LimboSubject'
+        - $ref: '#/components/parameters/LimboRole'
+        - $ref: '#/components/parameters/LimboBranch'
+      responses:
+        '200':
+          description: Usuario actualizado.
+  /api/admin/usuarios/{id}/archivar:
+    patch:
+      summary: Archiva usuario conservando historial.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: force
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/LimboSubject'
+        - $ref: '#/components/parameters/LimboRole'
+        - $ref: '#/components/parameters/LimboBranch'
+      responses:
+        '200':
+          description: Resultado de archivo o advertencia.
+  /api/admin/usuarios/administradores:
+    get:
+      summary: Lista administradores. Solo A1.
+      responses:
+        '200':
+          description: Administradores.
+  /api/admin/usuarios/asesores:
+    get:
+      summary: Lista asesores visibles.
+      responses:
+        '200':
+          description: Asesores.
+  /api/admin/usuarios/optometristas:
+    get:
+      summary: Lista optometristas visibles.
+      responses:
+        '200':
+          description: Optometristas.
+  /api/admin/usuarios/tecnicos:
+    get:
+      summary: Lista tecnicos visibles.
+      responses:
+        '200':
+          description: Tecnicos.
+  /api/admin/inventario:
+    get:
+      summary: Lista inventario. A1 y A2 tienen el mismo permiso operativo.
+      responses:
+        '200':
+          description: Inventario.
+  /api/admin/inventario/movimientos:
+    post:
+      summary: Registra movimiento de inventario.
+      responses:
+        '200':
+          description: Inventario actualizado.
+  /api/admin/reportes/operativo:
+    get:
+      summary: Exporta resumen operativo.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Reporte operativo.
+  /api/admin/configuracion:
+    get:
+      summary: Consulta configuracion del sistema. Solo A1.
+      responses:
+        '200':
+          description: Configuracion.
+    put:
+      summary: Actualiza configuracion del sistema. Solo A1.
+      responses:
+        '200':
+          description: Configuracion actualizada.
+  /api/admin/auditoria:
+    get:
+      summary: Consulta logs de auditoria. Solo A1.
+      responses:
+        '200':
+          description: Logs de auditoria.

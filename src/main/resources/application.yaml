@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: "${SIGCAO_DB_URL:jdbc:mysql://oversrox.duckdns.org:3306/SIGCAO?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}"
+    username: "${SIGCAO_DB_USERNAME:rox_test159}"
+    password: "${SIGCAO_DB_PASSWORD:Rox_test159$}"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        "format_sql": true
+    open-in-view: false
+
+server:
+  port: 8080
