@@ -12,9 +12,18 @@ import upiicsa.dev.ServicioOptometria.administrador.domain.policy.AdminAuthoriza
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.regex.Pattern;
 
 @Service
 public class UserManagementService implements ManageUsersUseCase {
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+    private static final Pattern PHONE_PATTERN = Pattern.compile("^\\d{10}$");
+    private static final Pattern USERNAME_PATTERN = Pattern.compile("^[A-Za-z0-9._]+$");
+    private static final Pattern PASSWORD_UPPERCASE_PATTERN = Pattern.compile("[A-Z]");
+    private static final Pattern PASSWORD_LOWERCASE_PATTERN = Pattern.compile("[a-z]");
+    private static final Pattern PASSWORD_DIGIT_PATTERN = Pattern.compile("\\d");
+    private static final Pattern PASSWORD_SPECIAL_PATTERN = Pattern.compile("[^A-Za-z0-9]");
+
     private final UserPort userPort;
     private final BusinessChecksPort checksPort;
     private final AuditPort auditPort;
@@ -44,6 +53,7 @@ public class UserManagementService implements ManageUsersUseCase {
     public ManagedUser update(ActorContext actor, Integer userId, UpdateUserCommand command) {
         ManagedUser current = getExisting(userId);
         policy.requireCanReadUser(actor, current);
+        validateUpdate(command);
         AdminRole targetRole = command.role() != null ? command.role() : current.role();
         Integer targetBranch = command.idSucursal() != null ? command.idSucursal() : current.idSucursal();
         policy.requireCanManageRole(actor, targetRole, targetBranch);
@@ -109,6 +119,67 @@ public class UserManagementService implements ManageUsersUseCase {
         }
         if (command.role() == AdminRole.OPTOMETRISTA && isBlank(command.effectiveMatricula())) {
             throw new ValidationException("La cedula profesional es obligatoria para optometristas");
+        }
+        validateName(command.nombre(), "Nombre");
+        validateName(command.apellidoPaterno(), "Apellido paterno");
+        validateName(command.apellidoMaterno(), "Apellido materno");
+        validateCurp(command.curp());
+        validateEmail(command.correo());
+        validatePhone(command.telefono());
+        validateUsername(command.username());
+        validatePassword(command.password());
+    }
+
+    private void validateUpdate(UpdateUserCommand command) {
+        validateName(command.nombre(), "Nombre");
+        validateName(command.apellidoPaterno(), "Apellido paterno");
+        validateName(command.apellidoMaterno(), "Apellido materno");
+        validateCurp(command.curp());
+        validateEmail(command.correo());
+        validatePhone(command.telefono());
+        validateUsername(command.username());
+        if (!isBlank(command.password())) {
+            validatePassword(command.password());
+        }
+    }
+
+    private void validateName(String value, String fieldName) {
+        if (!isBlank(value) && value.chars().anyMatch(Character::isDigit)) {
+            throw new ValidationException(fieldName + " no puede contener numeros");
+        }
+    }
+
+    private void validateCurp(String curp) {
+        if (!isBlank(curp) && curp.length() != 18) {
+            throw new ValidationException("CURP debe tener 18 caracteres");
+        }
+    }
+
+    private void validateEmail(String email) {
+        if (!isBlank(email) && !EMAIL_PATTERN.matcher(email).matches()) {
+            throw new ValidationException("Correo debe tener un formato valido");
+        }
+    }
+
+    private void validatePhone(String phone) {
+        if (!isBlank(phone) && !PHONE_PATTERN.matcher(phone).matches()) {
+            throw new ValidationException("Telefono debe tener 10 digitos");
+        }
+    }
+
+    private void validateUsername(String username) {
+        if (!isBlank(username) && !USERNAME_PATTERN.matcher(username).matches()) {
+            throw new ValidationException("Username solo puede contener letras, numeros, puntos y guiones bajos");
+        }
+    }
+
+    private void validatePassword(String password) {
+        if (password.length() < 8
+                || !PASSWORD_UPPERCASE_PATTERN.matcher(password).find()
+                || !PASSWORD_LOWERCASE_PATTERN.matcher(password).find()
+                || !PASSWORD_DIGIT_PATTERN.matcher(password).find()
+                || !PASSWORD_SPECIAL_PATTERN.matcher(password).find()) {
+            throw new ValidationException("Password debe tener minimo 8 caracteres, una mayuscula, una minuscula, un numero y un caracter especial");
         }
     }
 
