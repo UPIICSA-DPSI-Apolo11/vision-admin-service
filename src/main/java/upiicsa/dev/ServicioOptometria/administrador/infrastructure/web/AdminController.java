@@ -77,8 +77,9 @@ public class AdminController {
     }
 
     @PutMapping("/usuarios/{id}")
-    public UserResponse updateUser(@PathVariable Integer id, @RequestBody UserRequest body, HttpServletRequest request) {
-        return UserResponse.from(usersUseCase.update(actor(request), id, body.toUpdateCommand()));
+    public UserUpdateResponse updateUser(@PathVariable Integer id, @RequestBody UserRequest body, HttpServletRequest request) {
+        UserResponse user = UserResponse.from(usersUseCase.update(actor(request), id, body.toUpdateCommand()));
+        return UserUpdateResponse.success(user);
     }
 
     @PatchMapping("/usuarios/{id}/archivar")
